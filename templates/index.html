@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘 점심 뭐 먹지?</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+      background: linear-gradient(135deg, #ffecd2, #fcb69f);
+      color: #333;
+    }
+    .card {
+      background: #fff; border-radius: 20px; padding: 40px 32px;
+      width: min(92vw, 420px); text-align: center;
+      box-shadow: 0 12px 32px rgba(0,0,0,.12);
+    }
+    h1 { margin: 0 0 24px; font-size: 1.6rem; }
+    .cats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 28px; }
+    .cats button {
+      border: 1px solid #f0a07a; background: #fff; color: #d06a3c;
+      padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: .9rem;
+    }
+    .cats button.active { background: #f07b48; color: #fff; border-color: #f07b48; }
+    .result {
+      height: 110px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      border: 2px dashed #f5c6ad; border-radius: 14px; margin-bottom: 24px;
+    }
+    #menu { font-size: 2.2rem; font-weight: 700; }
+    #menu.done { animation: pop .35s ease; color: #e0602a; }
+    #cat { font-size: .9rem; color: #999; margin-top: 4px; min-height: 1.2em; }
+    @keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    #go {
+      width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700;
+      border: none; border-radius: 12px; cursor: pointer;
+      background: #f07b48; color: #fff;
+    }
+    #go:disabled { opacity: .6; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🍱 오늘 점심 뭐 먹지?</h1>
+    <div class="cats" id="cats">
+      <button class="active" data-cat="전체">전체</button>
+      {% for c in categories %}<button data-cat="{{ c }}">{{ c }}</button>{% endfor %}
+    </div>
+    <div class="result">
+      <div id="menu">❓</div>
+      <div id="cat"></div>
+    </div>
+    <button id="go">메뉴 추천받기</button>
+  </div>
+
+  <script>
+    let category = "전체";
+    const menuEl = document.getElementById("menu");
+    const catEl = document.getElementById("cat");
+    const goBtn = document.getElementById("go");
+
+    document.getElementById("cats").addEventListener("click", (e) => {
+      if (e.target.tagName !== "BUTTON") return;
+      document.querySelectorAll("#cats button").forEach(b => b.classList.remove("active"));
+      e.target.classList.add("active");
+      category = e.target.dataset.cat;
+    });
+
+    goBtn.addEventListener("click", async () => {
+      goBtn.disabled = true;
+      menuEl.classList.remove("done");
+      catEl.textContent = "";
+      const res = await fetch("/api/recommend?category=" + encodeURIComponent(category));
+      const data = await res.json();
+
+      // 룰렛처럼 잠깐 돌리다가 멈춤
+      let i = 0;
+      const spin = setInterval(() => {
+        menuEl.textContent = data.candidates[i++ % data.candidates.length];
+      }, 70);
+      setTimeout(() => {
+        clearInterval(spin);
+        menuEl.textContent = data.menu;
+        catEl.textContent = data.category;
+        void menuEl.offsetWidth;
+        menuEl.classList.add("done");
+        goBtn.disabled = false;
+        goBtn.textContent = "다시 추천받기";
+      }, 1200);
+    });
+  </script>
+</body>
+</html>
